@@ -18,11 +18,11 @@ from ..formatting import (
 )
 from .ticket import get_ticket
 
-NAVY = colors.HexColor("#0b1220")
-CYAN = colors.HexColor("#22d3ee")
-INK = colors.HexColor("#16243a")
-MUTED = colors.HexColor("#5a6b82")
-PALE = colors.HexColor("#f4f8fc")
+NAVY = colors.HexColor("#0b0d0b")   # near-black header band
+CYAN = colors.HexColor("#d8ff3e")   # acid instrumentation rule
+INK = colors.HexColor("#1a1f19")
+MUTED = colors.HexColor("#6b756a")
+PALE = colors.HexColor("#eef2e7")   # warm ivory cards
 SEVERITY_COLOR = {
     "CRITICAL": colors.HexColor("#b91c1c"),
     "HIGH": colors.HexColor("#dc2626"),
@@ -64,9 +64,9 @@ def export_ticket_pdf(ticket_id: str, out_path: str | Path | None = None) -> Pat
         if score is not None:
             subtitle += f" ({score}/100)"
     header_text = (
-        '<font color="#67e8f9" size=7.5>UAV FLEET INTELLIGENCE · MAINTENANCE RECORD</font><br/>'
+        '<font color="#d8ff3e" size=7.5>UAV FLEET INTELLIGENCE · MAINTENANCE RECORD</font><br/>'
         '<font color="#ffffff" size=18><b>Maintenance Ticket Report</b></font><br/>'
-        f'<font color="#a9c1dd" size=9>Ticket {html.escape(str(ticket["id"]))} &nbsp;·&nbsp; '
+        f'<font color="#c9d2c4" size=9>Ticket {html.escape(str(ticket["id"]))} &nbsp;·&nbsp; '
         f'{subtitle}</font>'
     )
     header = Table([[Paragraph(header_text, HEAD)]], colWidths=[width])
@@ -117,7 +117,7 @@ def export_ticket_pdf(ticket_id: str, out_path: str | Path | None = None) -> Pat
                     f'<b>{html.escape(sev_label)}</b></font><br/>{desc}')
             evidence_text = format_evidence(f.get("evidence"))
             if evidence_text:
-                body += f'<br/><font color="#5a6b82" size=7.8>{html.escape(evidence_text)}</font>'
+                body += f'<br/><font color="#5b665a" size=7.8>{html.escape(evidence_text)}</font>'
             card = Table([[Paragraph(body, BODY)]], colWidths=[width])
             card.setStyle(TableStyle([
                 ("BACKGROUND", (0, 0), (-1, -1), PALE),
@@ -134,9 +134,9 @@ def export_ticket_pdf(ticket_id: str, out_path: str | Path | None = None) -> Pat
         action = friendly(action)
     action_card = Table([[Paragraph(html.escape(action), BODY)]], colWidths=[width])
     action_card.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#eefbfd")),
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f2f7e8")),
         ("LINEBEFORE", (0, 0), (0, -1), 3, CYAN),
-        ("BOX", (0, 0), (-1, -1), 0.4, colors.HexColor("#bfe9ef")),
+        ("BOX", (0, 0), (-1, -1), 0.4, colors.HexColor("#b9c9a6")),
         ("TOPPADDING", (0, 0), (-1, -1), 8), ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
         ("LEFTPADDING", (0, 0), (-1, -1), 9), ("RIGHTPADDING", (0, 0), (-1, -1), 9),
     ]))

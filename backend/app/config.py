@@ -53,6 +53,12 @@ class Settings(BaseSettings):
     notam_cache_ttl_s: int = 900
     http_timeout_s: float = 8.0
 
+    # --- Approval policy ---
+    # When set, /approve requires this operator code in X-Operator-Code.
+    approval_code: str | None = None
+    # Pending authorizations older than this are failed safe to REJECTED.
+    approval_ttl_minutes: int = 60
+
     # --- App ---
     log_level: str = "INFO"
     app_env: str = "development"

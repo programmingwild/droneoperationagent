@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Activity, ArrowUpRight, Check, ChevronDown, Clock, FileDown, FileText,
-  ShieldCheck, Ticket as TicketIcon, X,
+  Search, ShieldCheck, Ticket as TicketIcon, X,
 } from 'lucide-react'
 import { friendly, formatEvidence, formatTimestamp, plainPreview, severityClass, ticketHeadline } from '../format'
 import { EmptyRow, SectionHead, SeverityPill, StatusDot } from './ui'
@@ -21,6 +21,17 @@ export function TicketsView({ tickets, onReport }) {
 
   const open = tickets.filter(t => String(t.status).toUpperCase() === 'OPEN').length
   const high = tickets.filter(t => ['HIGH', 'CRITICAL'].includes(String(t.severity).toUpperCase())).length
+  const [query, setQuery] = useState('')
+  const [severity, setSeverity] = useState('ALL')
+  const visible = tickets.filter(t => {
+    const q = query.trim().toLowerCase()
+    return (!q || `${t.id} ${t.title}`.toLowerCase().includes(q))
+      && (severity === 'ALL' || String(t.severity).toUpperCase() === severity)
+  })
+  const mix = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map(level => ({
+    level, count: tickets.filter(t => String(t.severity).toUpperCase() === level).length,
+  }))
+  const maxMix = Math.max(1, ...mix.map(m => m.count))
 
   return (
     <>
@@ -33,8 +44,28 @@ export function TicketsView({ tickets, onReport }) {
             <div className="stat"><b>{tickets.length}</b><span>Total</span></div>
           </div>
         )} />
+      <div className="ticket-tools">
+        <label className="ticket-search">
+          <Search size={14} />
+          <input value={query} onChange={e => setQuery(e.target.value)}
+            placeholder="Search tickets…" aria-label="Search tickets" />
+        </label>
+        <div className="ticket-filters" role="group" aria-label="Filter by severity">
+          {['ALL', ...mix.map(m => m.level)].map(level => (
+            <button key={level} className={severity === level ? 'active' : ''}
+              onClick={() => setSeverity(level)}>{friendly(level, 'All')}</button>
+          ))}
+        </div>
+        <div className="ticket-mix" aria-label="Severity mix">
+          {mix.map(m => <i key={m.level} className={`mix-${severityClass(m.level)}`}
+            style={{ height: `${Math.max(12, (m.count / maxMix) * 100)}%` }}
+            title={`${friendly(m.level)}: ${m.count}`} />)}
+        </div>
+      </div>
       <div className="view-list">
-        {tickets.map((t, i) => <TicketCard key={t.id} t={t} i={i} onReport={onReport} />)}
+        {visible.map((t, i) => <TicketCard key={t.id} t={t} i={i} onReport={onReport} />)}
+        {!visible.length && <EmptyRow icon={TicketIcon} title="No matching tickets"
+          hint="Try a different search or severity filter." />}
       </div>
     </>
   )
@@ -96,7 +127,12 @@ function TicketCard({ t, i, onReport }) {
   )
 }
 
-export function ApprovalsView({ pending, onDecide, busy }) {
+export function ApprovalsView({ pending, onDecide, busy, requireCode = false }) {
+  const [reason, setReason] = useState('')
+  const [code, setCode] = useState('')
+  const canDecide = reason.trim().length > 0 && (!requireCode || code.trim().length > 0)
+  const decide = (id, approved) => onDecide(id, approved, { reason: reason.trim(), code: code.trim() })
+
   return (
     <>
       <SectionHead index="02" eyebrow="SAFETY CONTROL" title="Authorizations"
@@ -134,11 +170,25 @@ export function ApprovalsView({ pending, onDecide, busy }) {
                 <span className="approval-flag">HUMAN DECISION</span>
               </div>
               <p className="approval-summary">{plainPreview(p.summary, 240) || 'No summary provided.'}</p>
+              <div className="decision-fields">
+                <label>
+                  <span>DECISION REASON</span>
+                  <input className="decision-input" value={reason} maxLength={300}
+                    placeholder="Why this decision?" onChange={e => setReason(e.target.value)} />
+                </label>
+                {requireCode && (
+                  <label>
+                    <span>OPERATOR CODE</span>
+                    <input className="decision-input" type="password" value={code}
+                      placeholder="Your approval code" onChange={e => setCode(e.target.value)} />
+                  </label>
+                )}
+              </div>
               <div className="approval-actions">
-                <button className="btn btn-danger" disabled={busy} onClick={() => onDecide(p.id, false)}>
+                <button className="btn btn-danger" disabled={busy || !canDecide} onClick={() => decide(p.id, false)}>
                   <X size={15} /> Reject
                 </button>
-                <button className="btn btn-primary" disabled={busy} onClick={() => onDecide(p.id, true)}>
+                <button className="btn btn-primary" disabled={busy || !canDecide} onClick={() => decide(p.id, true)}>
                   <Check size={15} /> Approve authorization
                 </button>
               </div>

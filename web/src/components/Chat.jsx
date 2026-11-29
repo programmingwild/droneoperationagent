@@ -159,6 +159,7 @@ export function FlightPanel({ data, onReport }) {
 
 function Message({ m, onReport, onRegenerate, index }) {
   const [showCites, setShowCites] = useState(false)
+  const [showTrace, setShowTrace] = useState(false)
   const [copied, setCopied] = useState(false)
 
   if (m.role === 'user') {
@@ -245,9 +246,28 @@ function Message({ m, onReport, onRegenerate, index }) {
       )}
 
       {m.trace?.length > 0 && (
-        <div className="trace-row">
-          <span className="trace-label"><GitBranch size={12} /> TRACE</span>
-          {m.trace.map((s, i) => <span key={i} className="trace-chip">{friendly(s)}</span>)}
+        <div className="trace-block">
+          <button className="disclosure" onClick={() => setShowTrace(!showTrace)} aria-expanded={showTrace}>
+            <GitBranch size={14} /> Agent trace ({m.trace.length})
+            <ChevronDown size={14} className={showTrace ? 'rot' : ''} />
+          </button>
+          <AnimatePresence>
+            {showTrace && (
+              <motion.div className="trace-list" initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.25 }}>
+                {m.trace.map((entry, i) => {
+                  const match = String(entry).match(/^(\d{2}:\d{2}:\d{2})\s+(.*)$/)
+                  return (
+                    <div className="trace-step" key={i}>
+                      <span className="trace-time">{match?.[1] || `0${i + 1}`}</span>
+                      <span>{match?.[2] || entry}</span>
+                    </div>
+                  )
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
 

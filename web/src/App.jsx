@@ -14,7 +14,12 @@ const uid = () => `m-${Date.now()}-${seq++}`
 
 export default function App() {
   const [nav, setNav] = useState('chat')
-  const [messages, setMessages] = useState([])
+  const [messages, setMessages] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('nw.messages') || '[]')
+      return Array.isArray(saved) ? saved.filter(m => m && m.role && m.text !== undefined) : []
+    } catch { return [] }
+  })
   const [pendingApprovals, setPendingApprovals] = useState([])
   const [health, setHealth] = useState(null)
   const [logsData, setLogsData] = useState({ tickets: [], runs: [], flight_logs: [] })
@@ -54,6 +59,13 @@ export default function App() {
   }, [toast])
 
   useEffect(() => { refresh() }, [refresh])
+
+  // Keep completed turns across reloads; never persist a half-streamed answer.
+  useEffect(() => {
+    try {
+      localStorage.setItem('nw.messages', JSON.stringify(messages.filter(m => !m.streaming)))
+    } catch { /* storage disabled — chat still works in memory */ }
+  }, [messages])
 
   useEffect(() => {
     const onKey = e => {
@@ -127,11 +139,11 @@ export default function App() {
     }
   }
 
-  const decide = async (id, approved) => {
+  const decide = async (id, approved, details = {}) => {
     if (!id) { toast('No approval ID available — refresh and retry', 'danger'); return }
     setBusy(true)
     try {
-      const res = await api.decide(id, approved)
+      const res = await api.decide(id, approved, details)
       setMessages(ms => [...ms, { id: uid(), role: 'assistant', text: res.answer || `Authorization ${approved ? 'approved' : 'rejected'}.` }])
       setPendingApprovals(list => list.filter(x => x.id !== id))
       toast(`Authorization ${approved ? 'approved' : 'rejected'}`)
@@ -158,7 +170,8 @@ export default function App() {
       case 'tickets':
         return <TicketsView tickets={logsData.tickets} onReport={report} />
       case 'approvals':
-        return <ApprovalsView pending={pendingApprovals} onDecide={decide} busy={busy} />
+        return <ApprovalsView pending={pendingApprovals} onDecide={decide} busy={busy}
+          requireCode={!!health?.approval_auth} />
       case 'logs':
         return <LogsView logs={logsData.flight_logs} onAnalyze={send} />
       case 'runs':
@@ -202,7 +215,8 @@ export default function App() {
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} nav={nav}
         onNav={setNav} onNewChat={newChat} onSend={send} onRefresh={refresh} />
 
-      <ApprovalModal pending={pendingApproval} onDecide={decide} busy={busy} />
+      <ApprovalModal pending={pendingApproval} onDecide={decide} busy={busy}
+        requireCode={!!health?.approval_auth} />
       <Toasts items={toasts} />
     </div>
   )

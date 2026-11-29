@@ -23,6 +23,7 @@ class ApproveRequest(BaseModel):
     approval_id: str = Field(min_length=1)
     approved: bool
     decided_by: str = Field(default="operator", max_length=120)
+    reason: str = Field(default="", max_length=300)
 
 
 class ApprovalOut(BaseModel):
@@ -45,6 +46,8 @@ class HealthOut(BaseModel):
     vector_backend: str
     vector_store_docs: int | None
     langsmith_tracing: bool
+    approval_auth: bool = False
+    approval_ttl_minutes: int = 60
 
 
 class LogsOut(BaseModel):

@@ -951,17 +951,16 @@ kbd {
 .cite-rel { font-family: var(--data); font-size: .55rem !important; color: var(--faint) !important; white-space: nowrap; }
 .cite-bar { height: 2px; background: rgba(236, 255, 220, .08); border-radius: 2px; overflow: hidden; margin-top: 3px; }
 .cite-bar i { display: block; height: 100%; width: var(--rel); background: linear-gradient(90deg, var(--acid), var(--green)); }
-.trace-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 13px; }
-.trace-label { display: inline-flex; align-items: center; gap: 5px; font-family: var(--data); font-size: .47rem; letter-spacing: .16em; color: var(--faint); margin-right: 4px; }
-.trace-chip {
-  font-family: var(--data);
-  font-size: .57rem;
-  padding: 3px 7px;
-  border-radius: 5px;
-  background: rgba(169, 193, 255, .055);
-  border: 1px solid rgba(169, 193, 255, .14);
-  color: #c3d2ff;
+.trace-block { margin-top: 11px; }
+.trace-list { overflow: hidden; display: flex; flex-direction: column; gap: 1px; margin-top: 8px; }
+.trace-step {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 6px 9px; border-left: 1px solid var(--line-2);
+  font-size: .68rem; color: var(--muted); line-height: 1.45;
+  background: rgba(169, 193, 255, .025);
 }
+.trace-step:last-child { border-left-color: var(--acid); }
+.trace-time { font-family: var(--data); font-size: .53rem; color: var(--faint); flex: 0 0 auto; font-variant-numeric: tabular-nums; }
 .msg-actions { display: flex; gap: 5px; margin-top: 13px; }
 .msg-actions button {
   display: inline-flex;
@@ -1298,6 +1297,27 @@ kbd {
 .stat span { font-family: var(--data); font-size: .47rem; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); white-space: nowrap; }
 .queue-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 999px; border: 1px solid rgba(255, 94, 122, .24); background: rgba(255, 94, 122, .06); font-family: var(--data); font-size: .53rem; letter-spacing: .1em; color: #ffa3b4; white-space: nowrap; }
 .queue-pill .live-dot { background: var(--rose); box-shadow: 0 0 0 4px rgba(255, 94, 122, .1), 0 0 14px rgba(255, 94, 122, .6); }
+.ticket-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.ticket-search {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 220px; min-height: 34px;
+  padding: 0 10px; border-radius: 8px; border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, .015); color: var(--faint);
+}
+.ticket-search:focus-within { border-color: rgba(216, 255, 62, .45); }
+.ticket-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: .75rem; }
+.ticket-search input::placeholder { color: var(--faint); }
+.ticket-filters { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ticket-filters button {
+  min-height: 30px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--line);
+  background: transparent; color: var(--muted);
+  font-family: var(--data); font-size: .5rem; letter-spacing: .1em; text-transform: uppercase;
+}
+.ticket-filters button.active { color: var(--acid); border-color: rgba(216, 255, 62, .35); background: rgba(216, 255, 62, .06); }
+.ticket-mix { display: flex; align-items: flex-end; gap: 3px; height: 30px; margin-left: auto; opacity: .8; }
+.ticket-mix i { width: 5px; min-height: 4px; border-radius: 2px 2px 0 0; background: var(--faint); }
+.ticket-mix .mix-high { background: var(--rose); }
+.ticket-mix .mix-medium { background: var(--amber); }
+.ticket-mix .mix-low { background: var(--green); }
 .view-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 34px; }
 /* Without this, flex-shrink crams every card into the visible area instead of scrolling. */
 .view-list > * { flex: 0 0 auto; }
@@ -1358,6 +1378,18 @@ kbd {
 .approval-summary { color: var(--muted); font-size: .77rem; margin: 11px 0 14px; line-height: 1.68; }
 .approval-actions { display: flex; gap: 8px; }
 .approval-actions .btn { min-height: 40px; font-size: .75rem; }
+.decision-fields { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px; }
+.decision-fields label { flex: 1 1 180px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.decision-fields > label > span {
+  font-family: var(--data); font-size: .48rem; letter-spacing: .14em; color: var(--faint);
+}
+.decision-input {
+  width: 100%; min-height: 34px; padding: 7px 9px; border-radius: 7px;
+  border: 1px solid var(--line-2); background: rgba(255, 255, 255, .02);
+  color: var(--text); font-size: .76rem;
+}
+.decision-input::placeholder { color: var(--faint); }
+.decision-input:focus { outline: none; border-color: rgba(216, 255, 62, .45); }
 .empty-row { display: flex; align-items: center; gap: 14px; padding: 30px; border-radius: 13px; background: rgba(13, 16, 13, .4); border: 1px dashed var(--line-2); }
 .empty-row-icon { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; color: var(--acid); background: rgba(216, 255, 62, .05); border: 1px solid rgba(216, 255, 62, .12); }
 .empty-row-title { font-family: var(--display); font-weight: 600; font-size: .92rem; }

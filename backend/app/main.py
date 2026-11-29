@@ -11,10 +11,10 @@ Endpoints:
 """
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -107,6 +107,8 @@ def health() -> HealthOut:
         vector_backend=vector_backend,
         vector_store_docs=doc_count,
         langsmith_tracing=TRACING_ON,
+        approval_auth=bool(settings.approval_code),
+        approval_ttl_minutes=settings.approval_ttl_minutes,
     )
 
 
@@ -172,10 +174,25 @@ async def chat(req: ChatRequest):
 
 def _pending_approvals(session: Session | None = None) -> list[dict]:
     def _query(sess: Session):
+        cutoff = datetime.now(timezone.utc) - timedelta(minutes=settings.approval_ttl_minutes)
         rows = (sess.query(Approval)
                 .filter(Approval.decision == "PENDING")
                 .order_by(Approval.created_at.asc()).all())
-        return [_approval_dict(r) for r in rows]
+        fresh, expired = [], False
+        for row in rows:
+            created = row.created_at
+            if created and created.tzinfo is None:
+                created = created.replace(tzinfo=timezone.utc)
+            if created and created < cutoff:
+                row.decision = "REJECTED"       # fail safe, never leave a stale takeoff open
+                row.decided_by = "system-expiry"
+                row.resolved_at = datetime.now(timezone.utc)
+                expired = True
+            else:
+                fresh.append(row)
+        if expired:
+            sess.commit()
+        return [_approval_dict(r) for r in fresh]
 
     if session is not None:
         return _query(session)
@@ -189,7 +206,18 @@ def approvals_pending():
 
 
 @app.post("/approve")
-def approve(req: ApproveRequest, session: Session = Depends(db_session)):
+def approve(
+    req: ApproveRequest,
+    session: Session = Depends(db_session),
+    x_operator_code: str | None = Header(default=None, alias="X-Operator-Code"),
+):
+    if settings.approval_code and (x_operator_code or "") != settings.approval_code:
+        raise HTTPException(status_code=401, detail="valid operator code required")
+    reason = req.reason.strip()
+    if not reason:
+        raise HTTPException(status_code=422, detail="a decision reason is required")
+
+    _pending_approvals(session)  # fail-safe expiry before any decision
     row = session.get(Approval, req.approval_id)
     if row is None:
         raise HTTPException(status_code=404, detail=f"approval {req.approval_id} not found")
@@ -199,8 +227,9 @@ def approve(req: ApproveRequest, session: Session = Depends(db_session)):
     graph = get_graph()
     config = {"configurable": {"thread_id": row.thread_id}}
     decision = "APPROVED" if req.approved else "REJECTED"
+    operator = f"{req.decided_by} · {reason}"
     try:
-        graph.update_state(config, {"approval_decision": decision, "decided_by": req.decided_by})
+        graph.update_state(config, {"approval_decision": decision, "decided_by": operator})
         result = graph.invoke(None, config)
     except Exception as exc:
         row.decision = "REJECTED"  # fail safe: never leave a dangling authorization
@@ -208,6 +237,11 @@ def approve(req: ApproveRequest, session: Session = Depends(db_session)):
         row.resolved_at = datetime.now(timezone.utc)
         session.commit()
         raise HTTPException(status_code=500, detail=f"resume failed; approval failed safe to REJECTED: {exc}")
+
+    row.decision = decision
+    row.decided_by = operator
+    row.resolved_at = datetime.now(timezone.utc)
+    session.commit()
 
     final = result.get("final", {})
     return {

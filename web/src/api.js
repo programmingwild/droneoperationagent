@@ -18,11 +18,13 @@ export const api = {
   pending: () => json('/approvals/pending'),
   ticket: id => json(`/tickets/${encodeURIComponent(id)}`),
 
-  async decide(id, approved) {
+  async decide(id, approved, { reason = '', code = '' } = {}) {
+    const headers = { 'Content-Type': 'application/json' }
+    if (code) headers['X-Operator-Code'] = code
     return json('/approve', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ approval_id: id, approved, decided_by: 'web-operator' }),
+      headers,
+      body: JSON.stringify({ approval_id: id, approved, decided_by: 'web-operator', reason }),
     })
   },
 
