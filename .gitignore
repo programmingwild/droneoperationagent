@@ -36,3 +36,5 @@ Thumbs.db
 smoke*.log
 data/checkpoints.sqlite-shm
 data/checkpoints.sqlite-wal
+
+web/test-results/
