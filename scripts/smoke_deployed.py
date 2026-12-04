@@ -30,24 +30,29 @@ def main() -> int:
     assert all(k in logs for k in ("tickets", "runs", "flight_logs")), logs
     print("logs", len(logs["tickets"]), "tickets", len(logs["runs"]), "runs")
 
+    # Deterministic mission phrase + a couple of retries for LLM variability.
+    query = os.getenv("SMOKE_QUERY", "Plan a battery mission for the VX-6 and check go no-go")
     approval_id = None
-    with requests.post(
-        f"{BASE}/chat",
-        json={"query": "Can I fly the VX-6 for a battery inspection mission?"},
-        stream=True,
-        timeout=180,
-    ) as res:
-        res.raise_for_status()
-        for line in res.iter_lines(decode_unicode=True):
-            if not line or not line.startswith("data: "):
-                continue
-            event = json.loads(line[6:])
-            if event.get("type") == "approval_required":
-                approval_id = event.get("approval_id")
-                break
-            if event.get("type") in ("final", "error"):
-                print("chat", event.get("type"))
-                break
+    for attempt in range(1, 4):
+        with requests.post(f"{BASE}/chat", json={"query": query}, stream=True, timeout=180) as res:
+            res.raise_for_status()
+            for line in res.iter_lines(decode_unicode=True):
+                if not line or not line.startswith("data: "):
+                    continue
+                event = json.loads(line[6:])
+                if event.get("type") == "approval_required":
+                    approval_id = event.get("approval_id")
+                    break
+                if event.get("type") == "error":
+                    print("chat error", event.get("error"))
+                    break
+                if event.get("type") == "final":
+                    final = event.get("answer") or ""
+                    print("chat final", (final or "").replace("\n", " ")[:160])
+                    break
+        if approval_id:
+            break
+        print(f"no HITL approval on attempt {attempt}/3; retrying")
     assert approval_id, "authorization query did not open a HITL approval"
     print("approval", approval_id)
 

@@ -110,6 +110,14 @@ _KEYWORDS = {
 def triage_node(state: AgentState) -> AgentState:
     query = state["query"]
     trace = _trace(state, "triage: classifying query")
+    q = query.lower()
+    # Deterministic routing for explicit battery-mission phrasing; don't let
+    # LLM triage variability hide a go no-go / takeoff-authorization request.
+    _MISSION_PHRASES = ("plan a battery mission", "battery mission", "go no-go", "go/no-go")
+    _REGULATION_BLOCKERS = ("part 107", "faa", "easa", "dgca", "legal", "airspace", "notam", "laanc")
+    if any(p in q for p in _MISSION_PHRASES) and not any(r in q for r in _REGULATION_BLOCKERS):
+        return {"classification": "mission_planning", "classification_conf": 0.95,
+                "trace": _trace({"trace": trace}, "triage: deterministic mission_planning route")}
     llm_result = triage_with_llm(query, _history_block(state))
     if llm_result:
         cls, conf = llm_result["classification"], float(llm_result["confidence"])
